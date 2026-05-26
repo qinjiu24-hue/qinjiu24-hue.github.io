@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>元认知监控能力训练系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#4361ee',
+            secondary: '#3b82f6',
+            light: '#f8fafc',
+            dark: '#1e293b',
+            success: '#10b981',
+            admin: '#ef4444'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .chat-bubble-student {
+        @apply bg-primary text-white rounded-lg rounded-tr-none p-3 max-w-[80%];
+      }
+      .chat-bubble-ai {
+        @apply bg-gray-200 text-dark rounded-lg rounded-tl-none p-3 max-w-[80%];
+      }
+      .card-shadow {
+        @apply shadow-lg hover:shadow-xl transition-shadow duration-300;
+      }
+      .btn-hover {
+        @apply hover:scale-105 transition-transform duration-200;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+  <!-- 应用容器 -->
+  <div id="app" class="max-w-6xl mx-auto px-4 py-6">
+    <!-- 欢迎页面 (默认显示) -->
+    <div id="welcome-page" class="flex flex-col items-center justify-center min-h-[80vh]">
+      <div class="text-center mb-10">
+        <h1 class="text-[clamp(2rem,5vw,3rem)] font-bold text-primary mb-4">
+          元认知监控能力训练系统
+        </h1>
+        <p class="text-gray-600 text-lg max-w-xl mx-auto">
+          专业AI思维教练，助力初一学生提升学习规划、自我监控与反思能力
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6 w-full max-w-md">
+        <!-- 学生入口 -->
+        <button id="student-btn" class="bg-primary text-white rounded-xl p-6 card-shadow btn-hover flex flex-col items-center">
+          <i class="fa fa-graduation-cap text-4xl mb-3"></i>
+          <span class="text-xl font-semibold">学生入口</span>
+        </button>
+
+        <!-- 管理员入口 -->
+        <button id="admin-btn" class="bg-admin text-white rounded-xl p-6 card-shadow btn-hover flex flex-col items-center">
+          <i class="fa fa-user-secret text-4xl mb-3"></i>
+          <span class="text-xl font-semibold">管理员入口</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 学号登录页面 (默认隐藏) -->
+    <div id="login-page" class="hidden flex flex-col items-center justify-center min-h-[80vh]">
+      <div class="bg-white rounded-2xl p-8 card-shadow w-full max-w-md">
+        <h2 class="text-2xl font-bold text-primary text-center mb-6">学生登录</h2>
+        <p class="text-gray-600 mb-4 text-center">请输入你的学号，开始训练</p>
+        
+        <div class="mb-6">
+          <input id="student-id" type="text" placeholder="请输入学号" 
+            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
+        
+        <div class="flex gap-3">
+          <button id="back-welcome" class="flex-1 bg-gray-300 text-gray-700 py-3 rounded-lg btn-hover">
+            返回
+          </button>
+          <button id="login-btn" class="flex-1 bg-primary text-white py-3 rounded-lg btn-hover">
+            进入训练
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 训练对话页面 (默认隐藏) -->
+    <div id="chat-page" class="hidden">
+      <!-- 顶部导航 -->
+      <div class="bg-white rounded-xl p-4 card-shadow mb-6 flex justify-between items-center">
+        <div>
+          <h2 class="text-xl font-bold text-primary">思维训练教练</h2>
+          <p class="text-sm text-gray-500">当前学号：<span id="current-sid"></span></p>
+        </div>
+        <button id="exit-chat" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg btn-hover">
+          退出训练
+        </button>
+      </div>
+
+      <!-- 聊天区域 -->
+      <div id="chat-container" class="bg-white rounded-xl p-4 card-shadow h-[60vh] overflow-y-auto flex flex-col gap-4 mb-4">
+        <!-- 消息会在这里动态生成 -->
+      </div>
+
+      <!-- 发送区域 -->
+      <div class="flex gap-3">
+        <input id="msg-input" placeholder="输入你的思考内容..." 
+          class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+        <button id="send-btn" class="bg-primary text-white px-6 py-3 rounded-lg btn-hover">
+          <i class="fa fa-paper-plane"></i> 发送
+        </button>
+      </div>
+    </div>
+
+    <!-- 管理员页面 (默认隐藏) -->
+    <div id="admin-page" class="hidden">
+      <div class="bg-white rounded-xl p-4 card-shadow mb-6 flex justify-between items-center">
+        <h2 class="text-2xl font-bold text-admin">管理员控制台</h2>
+        <button id="exit-admin" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg btn-hover">
+          返回首页
+        </button>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6 mb-6">
+        <button id="export-detail" class="bg-blue-500 text-white p-5 rounded-xl card-shadow btn-hover">
+          <i class="fa fa-file-text-o text-3xl mb-2 block"></i>
+          导出学生训练明细
+        </button>
+        <button id="export-summary" class="bg-green-500 text-white p-5 rounded-xl card-shadow btn-hover">
+          <i class="fa fa-bar-chart text-3xl mb-2 block"></i>
+          导出学生数据分析汇总
+        </button>
+      </div>
+
+      <div class="bg-white rounded-xl p-6 card-shadow">
+        <h3 class="text-lg font-semibold mb-4">学生数据列表</h3>
+        <div id="student-list" class="space-y-3 max-h-[40vh] overflow-y-auto">
+          <!-- 学生列表 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============== 全局配置 ==============
+    const DEEPSEEK_API_KEY = "sk-500011b61df34306ad1aa16bc59aa1c0";
+    const ADMIN_ID = "20242091004";
+    const SYSTEM_PROMPT = `你是初一学生专属的元认知思维导师，严格按照以下规则对话：
+1. 不直接给答案，专注训练学生的思考过程、自我监控、反思能力
+2. 语言温和耐心、通俗易懂，适配初一学生认知
+3. 遵循流程：发布训练任务 → 追问思考过程 → 评估思维 → 优化指导
+4. 不使用负面语言，全程鼓励引导
+5. 每次只发布一个训练任务，聚焦训练`;
+
+    // ============== DOM元素 ==============
+    const welcomePage = document.getElementById("welcome-page");
+    const loginPage = document.getElementById("login-page");
+    const chatPage = document.getElementById("chat-page");
+    const adminPage = document.getElementById("admin-page");
+    
+    const studentBtn = document.getElementById("student-btn");
+    const adminBtn = document.getElementById("admin-btn");
+    const backWelcomeBtn = document.getElementById("back-welcome");
+    const loginBtn = document.getElementById("login-btn");
+    const exitChatBtn = document.getElementById("exit-chat");
+    const exitAdminBtn = document.getElementById("exit-admin");
+    
+    const studentIdInput = document.getElementById("student-id");
+    const currentSidSpan = document.getElementById("current-sid");
+    const chatContainer = document.getElementById("chat-container");
+    const msgInput = document.getElementById("msg-input");
+    const sendBtn = document.getElementById("send-btn");
+    
+    const exportDetailBtn = document.getElementById("export-detail");
+    const exportSummaryBtn = document.getElementById("export-summary");
+    const studentListEl = document.getElementById("student-list");
+
+    // ============== 数据存储 ==============
+    let currentStudentId = "";
+    let db = JSON.parse(localStorage.getItem("metacognitionDB")) || {
+      students: {},
+      records: {}
+    };
+
+    // 保存数据到本地
+    function saveDB() {
+      localStorage.setItem("metacognitionDB", JSON.stringify(db));
+    }
+
+    // ============== 工具函数 ==============
+    // 切换页面
+    function showPage(page) {
+      welcomePage.classList.add("hidden");
+      loginPage.classList.add("hidden");
+      chatPage.classList.add("hidden");
+      adminPage.classList.add("hidden");
+      page.classList.remove("hidden");
+    }
+
+    // 添加聊天消息
+    function addMessage(content, isStudent = false) {
+      const div = document.createElement("div");
+      div.className = isStudent ? "flex justify-end" : "flex justify-start";
+      div.innerHTML = `
+        <div class="${isStudent ? 'chat-bubble-student' : 'chat-bubble-ai'}">
+          ${content.replace(/\n/g, '<br>')}
+        </div>
+      `;
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+      
+      // 保存消息
+      if(currentStudentId && !isStudent) {
+        if(!db.records[currentStudentId]) db.records[currentStudentId] = [];
+        db.records[currentStudentId].push({
+          role: isStudent ? 'user' : 'assistant',
+          content,
+          time: new Date().toLocaleString()
+        });
+        saveDB();
+      }
+    }
+
+    // 加载历史聊天记录
+    function loadHistory() {
+      chatContainer.innerHTML = "";
+      const records = db.records[currentStudentId] || [];
+      records.forEach(item => {
+        addMessage(item.content, item.role === 'user');
+      });
+    }
+
+    // 调用DeepSeek API
+    async function sendToAI(message) {
+      sendBtn.disabled = true;
+      sendBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 思考中...';
+      
+      try {
+        const history = db.records[currentStudentId] || [];
+        const messages = [
+          { role: "system", content: SYSTEM_PROMPT },
+          ...history,
+          { role: "user", content: message }
+        ];
+
+        const res = await fetch("https://api.deepseek.com/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${DEEPSEEK_API_KEY}`
+          },
+          body: JSON.stringify({
+            model: "deepseek-chat",
+            messages: messages,
+            temperature: 0.7
+          })
+        });
+
+        const data = await res.json();
+        if(data.choices && data.choices[0]) {
+          const aiMsg = data.choices[0].message.content;
+          addMessage(aiMsg, false);
+        } else {
+          addMessage("抱歉，AI训练教练暂时无法响应，请稍后再试。", false);
+        }
+      } catch (err) {
+        addMessage("连接AI服务失败，请检查网络或联系管理员。", false);
+        console.error(err);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = '<i class="fa fa-paper-plane"></i> 发送';
+        msgInput.value = "";
+      }
+    }
+
+    // 导出CSV文件
+    function exportCSV(data, filename) {
+      const csv = "\uFEFF" + data;
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+    }
+
+    // ============== 页面事件 ==============
+    // 首页
+    studentBtn.addEventListener("click", () => {
+      showPage(loginPage);
+    });
+
+    adminBtn.addEventListener("click", () => {
+      studentIdInput.value = "";
+      showPage(loginPage);
+    });
+
+    backWelcomeBtn.addEventListener("click", () => {
+      showPage(welcomePage);
+    });
+
+    // 登录
+    loginBtn.addEventListener("click", () => {
+      const sid = studentIdInput.value.trim();
+      if(!sid) {
+        alert("请输入学号");
+        return;
+      }
+
+      currentStudentId = sid;
+      currentSidSpan.textContent = sid;
+
+      // 管理员登录
+      if(sid === ADMIN_ID) {
+        renderAdminPage();
+        showPage(adminPage);
+        return;
+      }
+
+      // 学生登录
+      if(!db.students[sid]) {
+        db.students[sid] = { joinTime: new Date().toLocaleString() };
+        db.records[sid] = [];
+        saveDB();
+      }
+      
+      loadHistory();
+      showPage(chatPage);
+      
+      // 首次欢迎
+      if(db.records[sid].length === 0) {
+        setTimeout(() => {
+          addMessage("同学你好！我是你的元认知训练教练，接下来我会给你发布训练任务，请认真思考并说出你的完整想法哦！", false);
+        }, 500);
+      }
+    });
+
+    // 退出
+    exitChatBtn.addEventListener("click", () => {
+      currentStudentId = "";
+      showPage(welcomePage);
+    });
+
+    exitAdminBtn.addEventListener("click", () => {
+      showPage(welcomePage);
+    });
+
+    // 发送消息
+    function sendMessage() {
+      const msg = msgInput.value.trim();
+      if(!msg) return;
+      addMessage(msg, true);
+      sendToAI(msg);
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+    msgInput.addEventListener("keypress", (e) => {
+      if(e.key === "Enter") sendMessage();
+    });
+
+    // ============== 管理员功能 ==============
+    function renderAdminPage() {
+      studentListEl.innerHTML = "";
+      const sids = Object.keys(db.students);
+      
+      if(sids.length === 0) {
+        studentListEl.innerHTML = "<p class='text-gray-500 text-center'>暂无学生训练数据</p>";
+        return;
+      }
+
+      sids.forEach(sid => {
+        const item = document.createElement("div");
+        item.className = "p-3 bg-gray-100 rounded-lg flex justify-between";
+        item.innerHTML = `
+          <div>
+            <span class="font-medium">学号：${sid}</span>
+            <br>
+            <span class="text-xs text-gray-500">记录数：${db.records[sid]?.length || 0}</span>
+          </div>
+        `;
+        studentListEl.appendChild(item);
+      });
+    }
+
+    // 导出明细
+    exportDetailBtn.addEventListener("click", () => {
+      let csv = "学号,角色,内容,时间\n";
+      for(const sid in db.records) {
+        db.records[sid].forEach(record => {
+          const content = record.content.replace(/,/g, '，').replace(/\n/g, ' ');
+          csv += `${sid},${record.role === 'user' ? '学生' : 'AI'},${content},${record.time}\n`;
+        });
+      }
+      exportCSV(csv, "学生训练明细.csv");
+    });
+
+    // 导出汇总
+    exportSummaryBtn.addEventListener("click", () => {
+      let csv = "学号,首次加入时间,总对话轮次,训练次数\n";
+      for(const sid in db.students) {
+        const total = db.records[sid]?.length || 0;
+        const times = Math.ceil(total / 2);
+        csv += `${sid},${db.students[sid].joinTime},${total},${times}\n`;
+      }
+      exportCSV(csv, "学生数据分析汇总.csv");
+    });
+  </script>
+</body>
+</html>
